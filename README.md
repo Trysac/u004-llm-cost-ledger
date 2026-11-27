@@ -1,7 +1,6 @@
 # llm-cost-ledger
 
-[![PyPI version](https://img.shields.io/pypi/v/trysac-llm-cost-ledger)](https://pypi.org/project/trysac-llm-cost-ledger/)
-[![License: MIT](https://img.shields.io/pypi/l/trysac-llm-cost-ledger)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/Trysac/u004-llm-cost-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u004-llm-cost-ledger/actions/workflows/ci.yml)
 
 In-process ledger of tokens and cost per LLM call with daily and monthly caps in a chosen time zone, one-time warnings and a pre-call budget check
@@ -19,10 +18,12 @@ costs itself, and check-then-record is not atomic across processes.
 
 ## Install
 
+Not published to PyPI yet. Install it from GitHub:
+
 ```sh
-pip install trysac-llm-cost-ledger
+pip install "git+https://github.com/Trysac/u004-llm-cost-ledger"
 # or
-uv add trysac-llm-cost-ledger
+uv add "git+https://github.com/Trysac/u004-llm-cost-ledger"
 ```
 
 Requires Python 3.10 or newer. No runtime dependencies.
