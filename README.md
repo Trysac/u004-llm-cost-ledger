@@ -8,8 +8,6 @@ In-process ledger of tokens and cost per LLM call with daily and monthly caps in
 
 ## Problem
 
-## Problem
-
 An application that calls hosted LLMs can overspend quickly, and the provider's billing dashboard
 reports the damage hours later. Teams usually add ad hoc counters around each call or check the
 invoice at the end of the month. This package keeps an in-process ledger of tokens and cost per
@@ -28,8 +26,6 @@ uv add trysac-llm-cost-ledger
 ```
 
 Requires Python 3.10 or newer. No runtime dependencies.
-
-## Usage
 
 ## Usage
 
