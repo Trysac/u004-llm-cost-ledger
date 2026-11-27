@@ -8,8 +8,16 @@ In-process ledger of tokens and cost per LLM call with daily and monthly caps in
 
 ## Problem
 
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+## Problem
+
+An application that calls hosted LLMs can overspend quickly, and the provider's billing dashboard
+reports the damage hours later. Teams usually add ad hoc counters around each call or check the
+invoice at the end of the month. This package keeps an in-process ledger of tokens and cost per
+call, aggregated per local day and month, emits a warning event when a configurable share of a
+daily or monthly cap is reached, and offers a pre-call `check` that raises `BudgetExceededError`
+when a projected cost would pass a cap. Entries live in memory or in an append-only JSON Lines
+file, and prompts are stored only as a SHA-256 (or HMAC) correlation hash. It does not compute
+costs itself, and check-then-record is not atomic across processes.
 
 ## Install
 
@@ -23,18 +31,53 @@ Requires Python 3.10 or newer. No runtime dependencies.
 
 ## Usage
 
+## Usage
+
 ```python
-import llm_cost_ledger
+from datetime import datetime, timezone
+from decimal import Decimal
 
-# normalize() trims surrounding whitespace and lower-cases the text.
-print(llm_cost_ledger.normalize("  Hello World "))  # -> "hello world"
+from llm_cost_ledger import BudgetExceededError, CostLedger, MemoryLedgerStore
 
-# Blank input is rejected explicitly instead of returning an empty string.
+events = []
+ledger = CostLedger(
+    MemoryLedgerStore(),
+    daily_cap=Decimal("1.00"),
+    warn_ratio=Decimal("0.8"),  # warn once 0.80 of the daily cap is spent
+    clock=lambda: datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc),
+    on_event=events.append,
+)
+
+ledger.record(
+    provider="example",
+    model="model-a",
+    input_tokens=1200,
+    output_tokens=300,
+    cost=Decimal("0.50"),
+    tags=("summarize",),
+)
+ledger.record(
+    provider="example",
+    model="model-b",
+    input_tokens=800,
+    output_tokens=200,
+    cost=Decimal("0.35"),
+    prompt="the prompt is hashed, never stored",
+)
+print(ledger.spent_today())  # 0.85
+print(ledger.summary("model")["model-a"])  # 0.50
+
 try:
-    llm_cost_ledger.normalize("   ")
-except ValueError as exc:
-    print(f"rejected: {exc}")
+    ledger.check(Decimal("0.20"))  # 0.85 + 0.20 would pass the 1.00 cap
+except BudgetExceededError as exc:
+    print(exc.code)  # budget_exceeded
+    print(exc.period)  # daily
+
+print(",".join(event["type"] for event in events))  # recorded,recorded,warning,blocked
 ```
+
+For a ledger that survives restarts, pass `JsonlLedgerStore(path)` instead of
+`MemoryLedgerStore()`; it is replayed once when the ledger is created.
 
 ## Documentation
 
